@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 export type NoteData = {
-    id: string;
+    _id: string;
     text: string;
     completed: boolean;
 }
 type NoteProps = {
     note: NoteData
     onDelete: (id: string) => void
-    onEdit: (id: string, newText?: string, completed?: boolean) => void
+    onEdit: (id: string, newText: string, completed?: boolean) => void
 }
 export default function Note({
   note,
@@ -18,14 +18,14 @@ export default function Note({
     const [tempText, setTempText] = useState(note.text)
 
     const handleToggle = () => {
-        onEdit(note.id, note.text, !note.completed); 
+        onEdit(note._id, note.text, !note.completed); 
     };
     const handleEdit = () => {
         setTempText(note.text)
         setEditToggle(true)
     }
     const handleSave = () => {
-        onEdit(note.id, tempText, note.completed)
+        onEdit(note._id, tempText, note.completed)
         setEditToggle(false)
     }
     const handleDelete = () => {
@@ -55,7 +55,7 @@ export default function Note({
                         </button>
                         <button 
                             className="cursor-pointer"
-                            onClick={() => onDelete(note.id)}> 
+                            onClick={() => onDelete(note._id)}> 
                             delete
                         </button>
                     </div>

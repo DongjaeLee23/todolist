@@ -3,7 +3,7 @@ import Note, {type NoteData} from "./Note"
 type NoteListProps = {
     Notes: NoteData[]
     onDelete: (id: string) => void
-    onEdit: (id: string, newText?: string, completed?: boolean) => void
+    onEdit: (id: string, newText: string, completed?: boolean) => void
 }
 
 

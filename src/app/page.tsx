@@ -19,27 +19,86 @@ export default function Home() {
     return matchesFilter && matchesSearch;
   })
 
-  function getData(text:string) {
-    return {id: crypto.randomUUID(),text:text, completed:false}
+  useEffect(() => {
+    async function fetchTasks() {
+      const res = await fetch("api/task");
+      const data = await res.json();
+      setData(data)
+    }
+    fetchTasks();
+  }, [])
+
+  // function getData(text:string) {
+  //   return {_id: crypto.randomUUID(),text:text, completed:false}
+  // }
+  async function createTaskOnServer(text: string) {
+    try {
+      const res = await fetch("/api/task", {
+        method:"POST",
+        body: JSON.stringify({text}),
+      })
+      if (!res.ok) throw new Error("Failed to create task");
+
+      const newTask = await res.json();
+      return newTask;
+    } catch (e) {
+      console.error(`Error creating task ${e}`)
+      return null;
+    }
   }
-  function handleDelete(id:string) {
-    setData(prev =>
-      prev.filter(note => note.id != id)
-    )
+  async function deleteTaskOnServer(id:string) {
+    try {
+      const res = await fetch("/api/task", {
+        method:"DELETE",
+        body: JSON.stringify({ id }),
+      })
+      if (!res.ok) return false;
+      return true
+    } catch (e) {
+      console.error(`Error creating task ${e}`)
+      return false;
+    }
   }
-  function handleEdit(id:string, newText?:string, completed?:boolean) {
-    setData(prev =>
-      prev.map(note =>
-        note.id == id ? {...note,
-          text: newText !== undefined ? newText : note.text, 
-          completed: completed !== undefined ? completed : note.completed
-        } : note
+  async function editTaskOnServer(id:string, newString:string) {
+    try {
+      const res = await fetch("/api/task", {
+        method:"PATCH",
+        body: JSON.stringify({id, text: newString})
+      })
+      return res.ok
+    } catch (e) {
+      console.error(`Error editing task: ${e}`);
+      return false;
+    }
+  }
+  async function handleDelete(id:string) {
+    const success = await deleteTaskOnServer(id);
+    if (success) {
+      setData(prev =>
+        prev.filter(note => note._id != id)
+      );
+    } else {
+      console.error("Failed to delete task on server");
+    }
+  }
+  async function handleEdit(id:string, newText:string, completed?:boolean) {
+    const success = await editTaskOnServer(id, newText);
+    if (success) {
+      setData(prev =>
+        prev.map(note =>
+          note._id == id ? {...note,
+            text: newText !== undefined ? newText : note.text, 
+            completed: completed !== undefined ? completed : note.completed
+          } : note
+        )
       )
-    )
+    } else {
+      console.error("Failed to edit task on server")
+    }
   }
-  function handleApply() {
+  async function handleApply() {
     if (newNoteText.trim() == "") return;
-    const newNote = getData(newNoteText);
+    const newNote = await createTaskOnServer(newNoteText);
     setData(prev => [...prev, newNote]);
     setNewNoteText("");
     setShowInputField(prev => !prev)
@@ -83,9 +142,9 @@ export default function Home() {
             placeholder="New note..." 
             value={newNoteText} 
             onChange={(e) => setNewNoteText(e.target.value)}
-            onKeyDown={(e) => {
+            onKeyDown={ async (e) => {
               if (e.key === 'Enter') {
-                handleApply()
+                await handleApply()
               } else if (e.key === 'Escape') {
                 toggleInputField()
               }
@@ -98,8 +157,7 @@ export default function Home() {
               <button onClick={toggleInputField} className="border rounded-md p-2 cursor-pointer"> cancel </button>
               <button 
                 className="border rounded-md p-2 cursor-pointer"
-                // other way of callling function for click
-                onClick={() => {handleApply()}}
+                onClick={handleApply}
                 > apply </button>
             </div>
           </div>
